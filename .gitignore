@@ -1,7 +1,4 @@
-# dependencias del backend (se instalan con npm install)
-api/node_modules/
-api/.env
-# sistema
+node_modules/
+.env
+*.log
 .DS_Store
-Thumbs.db
-desktop.ini
