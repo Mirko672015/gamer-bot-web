@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gamer Bot — Recomendador de juegos</title>
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#14181d; --panel2:#1b2128; --line:#262d36;
+    --txt:#e8edf2; --dim:#8b98a5; --accent:#4ade80; --accent2:#22d3ee; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1200px 600px at 15% -10%,#12241c 0%,var(--bg) 55%);
+    color:var(--txt); min-height:100vh;
+  }
+  .wrap{max-width:900px; margin:0 auto; padding:32px 20px 64px}
+  header{display:flex; align-items:center; gap:14px; margin-bottom:6px}
+  .logo{
+    width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(140deg,var(--accent),var(--accent2));
+    color:#08120d;font-weight:800;font-size:18px;letter-spacing:-1px;
+  }
+  h1{font-size:22px;margin:0;letter-spacing:-.4px}
+  .sub{color:var(--dim);font-size:13px;margin:2px 0 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:22px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  label.chip{
+    cursor:pointer;border:1px solid var(--line);background:var(--panel2);
+    padding:8px 14px;border-radius:999px;font-size:13px;color:var(--dim);
+    user-select:none;transition:.15s;
+  }
+  label.chip input{display:none}
+  label.chip:has(input:checked){border-color:var(--accent);color:var(--accent);background:#10231a}
+  .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:0 0 8px}
+  button.gen{
+    width:100%;padding:14px;border-radius:12px;border:0;cursor:pointer;
+    background:linear-gradient(140deg,var(--accent),var(--accent2));color:#08120d;
+    font-weight:700;font-size:15px;margin-top:6px;
+  }
+  button.gen:active{transform:translateY(1px)}
+  #out{margin-top:18px}
+  .pick{
+    border:1px solid var(--line);border-left:3px solid var(--accent);
+    background:var(--panel2);border-radius:12px;padding:16px;margin-bottom:10px;
+  }
+  .pick h3{margin:0 0 4px;font-size:16px}
+  .pick .meta{font-size:12px;color:var(--accent);margin-bottom:8px}
+  .pick p{margin:0;font-size:14px;line-height:1.55;color:#c6d0da}
+  .empty{color:var(--dim);font-size:14px;line-height:1.6}
+  .note{font-size:12px;color:var(--dim);margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+  a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">GB</div>
+    <div>
+      <h1>Gamer Bot</h1>
+      <p class="sub">Nintendo DS · TwilightMenu · Switch 2 · Steam</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <p class="lbl">Qué te apetece ahora</p>
+    <div class="row" id="mood">
+      <label class="chip"><input type="radio" name="mood" value="rpg" checked>RPG largo</label>
+      <label class="chip"><input type="radio" name="mood" value="accion">Acción rápida</label>
+      <label class="chip"><input type="radio" name="mood" value="puzzle">Puzles</label>
+      <label class="chip"><input type="radio" name="mood" value="plataformas">Plataformas</label>
+      <label class="chip"><input type="radio" name="mood" value="estrategia">Estrategia</label>
+    </div>
+
+    <p class="lbl">Plataforma</p>
+    <div class="row" id="plat">
+      <label class="chip"><input type="radio" name="plat" value="ds" checked>DS / TwilightMenu</label>
+      <label class="chip"><input type="radio" name="plat" value="switch2">Switch 2</label>
+      <label class="chip"><input type="radio" name="plat" value="steam">Steam / PC</label>
+    </div>
+
+    <button class="gen" id="btn" onclick="recomendar()">Dame una recomendación</button>
+    <div id="out"><p class="empty">Elige y pulsa el botón. Recomendaciones concretas, no listas de 50.</p></div>
+  </div>
+
+  <p class="note" id="note">Recomendaciones de una base local curada (30 juegos). Si arrancas el backend de <code>api/</code>, el botón pasa a responder con IA real; el resto de la página funciona igual sin servidor.</p>
+</div>
+
+<script>
+const DB = {
+  ds: {
+    rpg: [
+      ["The World Ends with You", "RPG / Acción", "El mejor RPG de la DS y el que mejor usa las dos pantallas. Combate con stylus y compañero en la pantalla superior al mismo tiempo. Si juegas uno solo, este."],
+      ["Chrono Trigger DS", "RPG clásico", "El port definitivo: contenido extra, sin las cargas de la versión PS1. La puerta de entrada perfecta al JRPG de los 90."],
+      ["Dragon Quest IX", "RPG multijugador", "Enorme, con cooperativo local. Solo el modo historia son 60+ horas."],
+      ["Golden Sun: Dark Dawn", "RPG / Puzles", "Puzles de elementos dentro de un JRPG. Bonito de ver y con combate por turnos sólido."]
+    ],
+    accion: [
+      ["Castlevania: Order of Ecclesia", "Metroidvania", "El mejor Castlevania de DS. Más difícil que Dawn of Sorrow y con mejor mapa."],
+      ["Ghost Trick: Phantom Detective", "Aventura / Puzle", "Del creador de Ace Attorney. Rebobinas muertes para resolverlas. Mecánica única, guion impecable."],
+      ["Mario Kart DS", "Carreras", "Sigue siendo el mejor de la saga portátil, y trae misiones que World no tiene."],
+      ["Kirby: Squeak Squad", "Plataformas", "Kirby clásico de DS: corto, fácil y muy cómodo para partidas sueltas."]
+    ],
+    puzzle: [
+      ["Professor Layton and the Unwound Future", "Puzles / Narrativa", "El mejor de la trilogía. Los puzles tienen truco real y la historia cierra bien."],
+      ["Tetris DS", "Puzles", "La versión con más modos raros y divertidos que se hizo de Tetris."],
+      ["Elite Beat Agents", "Ritmo", "Ritmo con stylus. De los diseños más originales de la consola."],
+      ["Picross DS", "Lógica", "Cientos de horas de picross. El juego que no te deja levantar la consola."]
+    ],
+    plataformas: [
+      ["Kirby: Canvas Curse", "Plataformas / Stylus", "Control 100% con el stylus: dibujas el camino. Sigue siendo único."],
+      ["New Super Mario Bros.", "Plataformas", "30 millones vendidos por algo. El Mario 2D de referencia en portátil."],
+      ["Yoshi's Island DS", "Plataformas", "Más difícil de lo que parece, y con el bebé Mario cambiando el control."],
+      ["Wario Land: Shake It!", "Plataformas", "Rebosante de ideas, con animación dibujada a mano."]
+    ],
+    estrategia: [
+      ["Advance Wars: Dual Strike", "Táctica por turnos", "El techo de la saga. Perfecto para partidas cortas, adictivo de verdad."],
+      ["Fire Emblem: Shadow Dragon", "Táctica / RPG", "Remake del original. Si te gusta el riesgo permanente, aquí está."],
+      ["Age of Empires: The Age of Kings", "Estrategia", "Sorprendentemente bueno en DS, con control por stylus bien resuelto."],
+      ["Pokémon Conquest", "Táctica / Pokémon", "Cruce de Pokémon y Nobunaga's Ambition. Rarísimo y muy disfrutable."]
+    ]
+  },
+  switch2: {
+    rpg: [["Xenoblade Chronicles X: Definitive Edition","JRPG / Mundo abierto","El más ambicioso de Monolith. Mecha, exploración y cientos de horas."]],
+    accion: [["Donkey Kong Bananza","Plataformas 3D","Destrucción total del escenario. Lo más cercano a la energía de Kirby en Switch 2."]],
+    puzzle: [["Professor Layton and the New World of Steam","Puzles / Narrativa","El regreso de la saga. Ideal si te enganchó en DS."]],
+    plataformas: [["Kirby and the Forgotten Land + Star-Crossed World","Plataformas 3D","La campaña original más el DLC nuevo. Siguiente paso natural desde tus favoritos."]],
+    estrategia: [["Fire Emblem: Fortune's Weave","Táctica / RPG","El nuevo Fire Emblem. Táctica pura con producción grande."]]
+  },
+  steam: {
+    rpg: [["Chained Echoes","JRPG","Hecho por una sola persona y mejor que muchos JRPG de estudio grande."]],
+    accion: [["Hades II","Acción / Roguelite","Combate rapidísimo, partidas de 30 minutos, rejugabilidad enorme."]],
+    puzzle: [["The Talos Principle 2","Puzles","Puzles de lógica con filosofía encima. Largo y muy bien diseñado."]],
+    plataformas: [["A Hat in Time","Plataformas 3D","Lo más cercano a Mario 64/Odyssey en energía. Hecho por estudio pequeño."]],
+    estrategia: [["Into the Breach","Táctica","Partidas de 15 minutos, información perfecta, cero relleno."]]
+  }
+};
+
+const MOOD_NAME = { rpg:'RPG largo', accion:'Acción rápida', puzzle:'Puzles', plataformas:'Plataformas', estrategia:'Estrategia' };
+const PLAT_NAME = { ds:'Nintendo DS con TwilightMenu', switch2:'Nintendo Switch 2', steam:'Steam / PC' };
+let BACKEND = null;   // '/api/recomendar' si el servidor de api/ está delante
+
+// ¿hay backend? Solo se pregunta una vez y sin bloquear la página.
+(async function detectarBackend(){
+  try{
+    const r = await fetch('api/recomendar', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+    // 400 = el servidor existe y pide prompt; 404 = estamos en estático
+    if(r.status === 400) BACKEND = 'api/recomendar';
+  }catch(e){ /* sin backend: se usa la base local */ }
+  const n = document.getElementById('note');
+  if(n && BACKEND) n.innerHTML = 'IA activada: las recomendaciones las genera el modelo del backend.';
+})();
+
+function pintar(list){
+  return list.map(([t,m,d])=>`
+    <div class="pick">
+      <h3>${t}</h3>
+      <div class="meta">${m}</div>
+      <p>${d}</p>
+    </div>`).join('');
+}
+
+async function recomendar(){
+  const mood = document.querySelector('input[name=mood]:checked').value;
+  const plat = document.querySelector('input[name=plat]:checked').value;
+  const out = document.getElementById('out');
+  const btn = document.getElementById('btn');
+  const local = (DB[plat] && DB[plat][mood]) || [];
+
+  if(!BACKEND){
+    if(!local.length){ out.innerHTML = '<p class="empty">Sin datos para esa combinación todavía.</p>'; return; }
+    out.innerHTML = pintar(local);
+    return;
+  }
+
+  btn.disabled = true;
+  out.innerHTML = '<p class="empty">Pensando…</p>';
+  try{
+    const r = await fetch(BACKEND, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ prompt: `Recomiéndame algo para ${PLAT_NAME[plat] || plat}. Me apetece: ${MOOD_NAME[mood] || mood}.` })
+    });
+    const d = await r.json();
+    if(!r.ok || !d.texto) throw new Error(d.error || 'respuesta vacía');
+    out.innerHTML = '<div class="pick"><p style="white-space:pre-wrap">' + d.texto.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) + '</p></div>';
+  }catch(e){
+    out.innerHTML = '<p class="empty">No pude hablar con la IA (' + e.message + '). Te dejo la recomendación de la base local:</p>' + pintar(local);
+  }finally{
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
